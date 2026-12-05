@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>青盾 QingShield · 面向青年群体的 AI 账户安全守护平台</title>
+<meta name="description" content="青盾 QingShield：面向青年群体的 AI 账户安全守护平台 —— 实时风险评分、可解释归因、资金网络图谱与分级处置" />
+<link rel="icon" href="/assets/favicon.svg" />
+<link rel="stylesheet" href="/assets/app.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="mark">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2.6 4.6 5.4v6.2c0 4.6 3.1 8.3 7.4 9.8 4.3-1.5 7.4-5.2 7.4-9.8V5.4L12 2.6Z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="m8.6 11.9 2.4 2.4 4.5-4.7" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div>
+      <h1>青盾 QingShield</h1>
+      <p>面向青年群体的 AI 账户安全守护平台</p>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button data-view="dash" class="active">风险驾驶舱</button>
+    <button data-view="score">实时评分</button>
+    <button data-view="graph">资金图谱</button>
+    <button data-view="cases">案例智库</button>
+    <button data-view="model">模型治理</button>
+  </nav>
+
+  <div class="meta">
+    <span class="pulse"></span>
+    <span id="metaText">模型加载中…</span>
+  </div>
+</header>
+
+<main>
+  <!-- ===================================================== 风险驾驶舱 -->
+  <section class="view active" id="view-dash">
+    <div class="kpi-row" id="kpiRow"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h2>近 7 日风险趋势</h2>
+          <div class="legend">
+            <span><i style="background:#4b8ef7"></i>交易总量</span>
+            <span><i style="background:#e0142c"></i>预警笔数</span>
+          </div>
+        </div>
+        <div class="chart" id="trendChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>风险等级分布</h2>
+          <span class="hint">阈值调整后实时重算</span>
+        </div>
+        <div class="row" style="gap:18px;align-items:center">
+          <div class="chart" id="levelDonut" style="width:180px;flex:none"></div>
+          <div id="levelList" style="flex:1"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-head"><h2>高危话术场景</h2><span class="hint">预警样本中的话术分布</span></div>
+        <div class="bar-list" id="sceneBars"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>客群受攻击率</h2><span class="hint">预警笔数 / 该客群交易</span></div>
+        <div class="bar-list" id="segBars"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>实时预警</h2><span class="hint">点击查看归因</span></div>
+        <div class="feed" id="alertFeed"></div>
+      </div>
+    </div>
+
+    <div class="grid-2b">
+      <div class="card">
+        <div class="card-head"><h2>分级处置策略与 SLA</h2><span class="hint">先保护 · 后解释 · 可申诉</span></div>
+        <div id="bandTable"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>地域 · 拦截金额 TOP</h2><span class="hint">含人工复核拦截</span></div>
+        <div class="bar-list" id="cityBars"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== 实时评分 -->
+  <section class="view" id="view-score">
+    <div class="split">
+      <div class="card">
+        <div class="panel-title">① 选择演示场景（一键构造真实样本）</div>
+        <div class="chips" id="scenarioChips"></div>
+
+        <div class="field">
+          <label>转账金额（元）</label>
+          <input id="inAmount" type="number" min="1" step="1" value="3800" />
+        </div>
+        <div class="field">
+          <label>转账备注 / 场景文本（语义特征来源）</label>
+          <input id="inRemark" type="text" value="游戏皮肤 私下交易 尾款" />
+        </div>
+        <div class="field">
+          <label>交易渠道</label>
+          <select id="inChannel">
+            <option>手机银行</option>
+            <option>网上银行</option>
+            <option>第三方支付</option>
+            <option>ATM</option>
+            <option>柜面</option>
+          </select>
+        </div>
+
+        <button class="btn" id="btnScore">评分并写入流水</button>
+        <p class="small muted" style="margin:10px 2px 0;line-height:1.7">
+          评分链路：13 项特征加权 → Logistic 校准 → 9 条硬规则兜底 → 分级处置。
+          单笔耗时约 40ms，右侧可逐项查看贡献度。
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="result-empty" id="scoreEmpty">
+          选择左侧场景后点击「评分并写入流水」<br />
+          这里会展示实时判定、特征贡献与「客户版 / 风控版」双视角解释
+        </div>
+        <div id="scoreResult" style="display:none"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== 资金图谱 -->
+  <section class="view" id="view-graph">
+    <div class="grid-2b">
+      <div class="card">
+        <div class="card-head"><h2>资金流向网络</h2><span class="hint" id="graphStats"></span></div>
+        <div class="graph-wrap">
+          <canvas id="graphCanvas"></canvas>
+          <div class="graph-tip" id="graphTip"></div>
+        </div>
+        <div class="graph-legend">
+          <span><i style="background:#2fd180"></i>正常账户</span>
+          <span><i style="background:#e9c46a"></i>关注</span>
+          <span><i style="background:#ff6b6b"></i>高危</span>
+          <span><i style="background:#e0142c"></i>涉诈 / 归集</span>
+          <span><i style="background:#3d5878"></i>商户</span>
+        </div>
+        <p class="small muted" style="margin:10px 2px 0">
+          鼠标悬停查看账户指标，滚轮缩放，拖拽平移。连线粗细代表资金流量，红色虚线为疑似环路。
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>识别到的团伙</h2><span class="hint">可疑节点连通分量</span></div>
+        <div class="gang" id="gangList"></div>
+        <div class="hr"></div>
+        <div class="card-head"><h2>可疑账户</h2><span class="hint">按结构性风险排序</span></div>
+        <div style="max-height:232px;overflow:auto">
+          <table class="tbl" id="suspectTable"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== 案例智库 -->
+  <section class="view" id="view-cases">
+    <div class="card" style="margin-bottom:16px">
+      <div class="between">
+        <div class="row" style="flex:1;gap:12px">
+          <input id="caseSearch" type="text" placeholder="输入话术、场景或关键词，例如：刷单 / 屏幕共享 / 跑分" style="max-width:520px" />
+          <button class="btn ghost" id="btnCaseSearch" style="width:auto;padding:9px 18px">检索</button>
+        </div>
+        <div class="legend">
+          <span class="hint">检索算法：字符二元组相似度 + 场景词加权（离线可用）</span>
+        </div>
+      </div>
+      <div class="chips" id="caseChips" style="margin:14px 0 0"></div>
+    </div>
+    <div class="case-grid" id="caseGrid"></div>
+  </section>
+
+  <!-- ===================================================== 模型治理 -->
+  <section class="view" id="view-model">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>阈值治理 · 实时生效</h2><span class="hint" id="thresholdHint"></span></div>
+        <div id="sliders"></div>
+        <div id="bandCounts"></div>
+        <p class="small muted" style="margin:10px 0 0">
+          阈值下调会提升召回、放大误报；上调则相反。银行可按分行资产质量与客诉承受度分别标定。
+        </p>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>精确率 / 召回率权衡</h2>
+          <div class="legend">
+            <span><i style="background:#4b8ef7"></i>精确率</span>
+            <span><i style="background:#2fd180"></i>召回率</span>
+          </div>
+        </div>
+        <div class="chart" id="prChart"></div>
+        <p class="small muted" style="margin:8px 0 0">
+          带标签样本离线回测。当前预警阈值处精确率 <b id="mPrec">—</b>、召回率 <b id="mRec">—</b>、误报率 <b id="mFpr">—</b>。
+        </p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>混淆矩阵</h2><span class="hint">预警阈值以上视为"拦截"</span></div>
+        <div class="matrix" id="matrix"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>特征权重体系</h2><span class="hint">合计 1.00，全部可解释</span></div>
+        <div id="weightList"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 侧滑详情 -->
+<div class="drawer-mask" id="mask"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div>
+      <h3 id="drawerTitle">交易详情</h3>
+      <p class="small muted" id="drawerSub"></p>
+    </div>
+    <button class="close" id="drawerClose">关闭</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script src="/assets/charts.js"></script>
+<script src="/assets/app.js"></script>
+</body>
+</html>
